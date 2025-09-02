@@ -11,11 +11,39 @@ logger = get_logger("analysts.news")
 def create_news_analyst(llm, toolkit):
     @log_analyst_module("news")
     def news_analyst_node(state):
+        logger.info(f"📰 [步骤 7/11] ===== 新闻分析师开始工作 =====")
         current_date = state["trade_date"]
         ticker = state["company_of_interest"]
+        
+        logger.info(f"📰 [步骤 7/11] 正在分析股票: {ticker}，分析日期: {current_date}")
+        logger.info(f"📰 [步骤 7/11] 第1阶段：选择新闻数据源")
 
+        # 使用增强的新闻分析工具，提供更好的错误处理和备用机制
+        from tradingagents.dataflows.enhanced_news_utils import get_enhanced_stock_news
+        
+        logger.info(f"📰 [步骤 7/11] 第1阶段：使用增强新闻分析工具")
+        
+        # 直接获取新闻分析，内置多层备用机制
+        try:
+            news_analysis = get_enhanced_stock_news(ticker, current_date)
+            logger.info(f"📰 [步骤 7/11] 第1阶段完成：成功获取新闻分析")
+            
+            # 如果成功获取到新闻，直接返回结果
+            if news_analysis and len(news_analysis) > 200:
+                logger.info(f"📰 [步骤 7/11] ===== 新闻分析师工作完成 =====")
+                return {
+                    "messages": [("assistant", news_analysis)],
+                    "news_report": news_analysis,
+                }
+        except Exception as e:
+            logger.error(f"📰 [步骤 7/11] 增强新闻分析失败: {e}")
+        
+        # 如果增强工具失败，回退到原有工具链
+        logger.warning(f"📰 [步骤 7/11] 回退到传统工具链")
+        
         if toolkit.config["online_tools"]:
             # 在线模式：优先使用实时新闻API
+            logger.info(f"📰 [步骤 7/11] 第1阶段：使用在线新闻数据源")
             tools = [
                 toolkit.get_realtime_stock_news,  # 新增：实时新闻
                 toolkit.get_global_news_openai,
@@ -23,6 +51,7 @@ def create_news_analyst(llm, toolkit):
             ]
         else:
             # 离线模式：使用缓存数据和搜索
+            logger.info(f"📰 [步骤 7/11] 第1阶段：使用离线新闻数据源")
             tools = [
                 toolkit.get_realtime_stock_news,  # 尝试实时新闻
                 toolkit.get_finnhub_news,
@@ -94,14 +123,23 @@ def create_news_analyst(llm, toolkit):
         prompt = prompt.partial(current_date=current_date)
         prompt = prompt.partial(ticker=ticker)
 
+        logger.info(f"📰 [步骤 7/11] 第2阶段：调用AI模型进行新闻分析")
         chain = prompt | llm.bind_tools(tools)
         result = chain.invoke(state["messages"])
+        logger.info(f"📰 [步骤 7/11] 第2阶段完成：AI模型调用成功")
 
         report = ""
 
         if len(result.tool_calls) == 0:
+            logger.info(f"📰 [步骤 7/11] 第3阶段：生成新闻分析报告（直接回复）")
             report = result.content
+            logger.info(f"📰 [步骤 7/11] 第3阶段完成：新闻分析报告生成成功")
+        else:
+            logger.info(f"📰 [步骤 7/11] 第3阶段：执行新闻数据获取工具")
+            logger.info(f"📰 [新闻分析师] 工具调用: {[call.get('name', 'unknown') for call in result.tool_calls]}")
+            logger.info(f"📰 [步骤 7/11] 第3阶段完成：新闻数据获取成功")
 
+        logger.info(f"📰 [步骤 7/11] ===== 新闻分析师工作完成 =====")
         return {
             "messages": [result],
             "news_report": report,

@@ -246,25 +246,52 @@ class ChatDashScope(BaseChatModel):
 
 # 支持的模型列表
 DASHSCOPE_MODELS = {
-    # 通义千问系列
+    # Qwen3 系列 - 最新一代模型（推荐）
+    "qwen3-turbo": {
+        "description": "Qwen3 Turbo - 新一代快速模型，性能大幅提升",
+        "context_length": 32768,
+        "supports_thinking_mode": True,
+        "generation": "qwen3",
+        "recommended_for": ["快速任务", "日常对话", "简单分析", "高效处理"]
+    },
+    "qwen3-plus": {
+        "description": "Qwen3 Plus - 新一代平衡模型，代码和数学能力显著增强",
+        "context_length": 128000,
+        "supports_thinking_mode": True,
+        "generation": "qwen3",
+        "recommended_for": ["复杂分析", "专业任务", "深度思考", "代码生成"]
+    },
+    "qwen3-max": {
+        "description": "Qwen3 Max - 新一代顶级模型，全面能力提升",
+        "context_length": 128000,
+        "supports_thinking_mode": True,
+        "generation": "qwen3",
+        "recommended_for": ["最复杂任务", "专业分析", "高质量输出", "创新思考"]
+    },
+    
+    # Qwen2.5 系列 - 稳定版本
     "qwen-turbo": {
         "description": "通义千问 Turbo - 快速响应，适合日常对话",
         "context_length": 8192,
+        "generation": "qwen2.5",
         "recommended_for": ["快速任务", "日常对话", "简单分析"]
     },
     "qwen-plus": {
         "description": "通义千问 Plus - 平衡性能和成本",
         "context_length": 32768,
+        "generation": "qwen2.5",
         "recommended_for": ["复杂分析", "专业任务", "深度思考"]
     },
     "qwen-max": {
         "description": "通义千问 Max - 最强性能",
         "context_length": 32768,
+        "generation": "qwen2.5",
         "recommended_for": ["最复杂任务", "专业分析", "高质量输出"]
     },
     "qwen-max-longcontext": {
         "description": "通义千问 Max 长文本版 - 支持超长上下文",
         "context_length": 1000000,
+        "generation": "qwen2.5",
         "recommended_for": ["长文档分析", "大量数据处理", "复杂推理"]
     },
 }
@@ -276,13 +303,16 @@ def get_available_models() -> Dict[str, Dict[str, Any]]:
 
 
 def create_dashscope_llm(
-    model: str = "qwen-plus",
+    model: str = "qwen3-plus",
     api_key: Optional[str] = None,
     temperature: float = 0.1,
     max_tokens: int = 2000,
     **kwargs
 ) -> ChatDashScope:
-    """创建 DashScope LLM 实例的便捷函数"""
+    """创建 DashScope LLM 实例的便捷函数
+    
+    默认使用 Qwen3 Plus 模型，提供最佳的性能和成本平衡
+    """
     
     return ChatDashScope(
         model=model,

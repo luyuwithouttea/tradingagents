@@ -31,7 +31,20 @@ class AdaptiveCacheSystem:
         
         # 获取配置
         self.config = self.db_manager.get_config()
-        self.cache_config = self.config["cache"]
+        
+        # 构建缓存配置，兼容新的配置结构
+        self.cache_config = {
+            "primary_backend": self.config.get("primary_backend", "file"),
+            "fallback_enabled": True,  # 总是启用降级
+            "ttl_settings": {
+                "china_stock_data": 7200,  # 2小时
+                "us_stock_data": 7200,
+                "china_fundamentals": 86400,  # 24小时
+                "us_fundamentals": 86400,
+                "china_news": 3600,  # 1小时
+                "us_news": 3600
+            }
+        }
         
         # 初始化缓存后端
         self.primary_backend = self.cache_config["primary_backend"]

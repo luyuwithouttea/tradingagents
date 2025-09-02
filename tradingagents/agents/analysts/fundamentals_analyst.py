@@ -81,17 +81,22 @@ def _get_company_name_for_fundamentals(ticker: str, market_info: dict) -> str:
 def create_fundamentals_analyst(llm, toolkit):
     @log_analyst_module("fundamentals")
     def fundamentals_analyst_node(state):
+        logger.info(f"📊 [步骤 9/11] ===== 基本面分析师开始工作 =====")
         logger.debug(f"📊 [DEBUG] ===== 基本面分析师节点开始 =====")
 
         current_date = state["trade_date"]
         ticker = state["company_of_interest"]
-        start_date = '2025-05-28'
+        # 动态计算开始日期（往前推6个月）
+        from datetime import datetime, timedelta
+        start_date = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
 
+        logger.info(f"📊 [步骤 9/11] 正在分析股票: {ticker}，分析日期: {current_date}")
         logger.debug(f"📊 [DEBUG] 输入参数: ticker={ticker}, date={current_date}")
         logger.debug(f"📊 [DEBUG] 当前状态中的消息数量: {len(state.get('messages', []))}")
         logger.debug(f"📊 [DEBUG] 现有基本面报告: {state.get('fundamentals_report', 'None')}")
 
         # 获取股票市场信息
+        logger.info(f"📊 [步骤 9/11] 第1阶段：获取股票市场信息")
         from tradingagents.utils.stock_utils import StockUtils
         logger.info(f"📊 [基本面分析师] 正在分析股票: {ticker}")
 
@@ -101,6 +106,7 @@ def create_fundamentals_analyst(llm, toolkit):
         logger.info(f"🔍 [股票代码追踪] 股票代码字符: {list(str(ticker))}")
 
         market_info = StockUtils.get_market_info(ticker)
+        logger.info(f"📊 [步骤 9/11] 第1阶段完成：识别为{market_info['market_name']}股票")
         logger.info(f"🔍 [股票代码追踪] StockUtils.get_market_info 返回的市场信息: {market_info}")
 
         logger.debug(f"📊 [DEBUG] 股票类型检查: {ticker} -> {market_info['market_name']} ({market_info['currency_name']}")
@@ -108,12 +114,16 @@ def create_fundamentals_analyst(llm, toolkit):
         logger.debug(f"📊 [DEBUG] 工具配置检查: online_tools={toolkit.config['online_tools']}")
 
         # 获取公司名称
+        logger.info(f"📊 [步骤 9/11] 第2阶段：获取公司名称")
         company_name = _get_company_name_for_fundamentals(ticker, market_info)
+        logger.info(f"📊 [步骤 9/11] 第2阶段完成：{ticker} -> {company_name}")
         logger.debug(f"📊 [DEBUG] 公司名称: {ticker} -> {company_name}")
 
         # 选择工具
+        logger.info(f"📊 [步骤 9/11] 第3阶段：选择分析工具")
         if toolkit.config["online_tools"]:
             # 使用统一的基本面分析工具，工具内部会自动识别股票类型
+            logger.info(f"📊 [步骤 9/11] 第3阶段：使用统一基本面分析工具")
             logger.info(f"📊 [基本面分析师] 使用统一基本面分析工具，自动识别股票类型")
             tools = [toolkit.get_stock_fundamentals_unified]
             # 安全地获取工具名称用于调试
@@ -246,6 +256,7 @@ def create_fundamentals_analyst(llm, toolkit):
             logger.error(f"📊 [DEBUG] ❌ 工具绑定失败: {e}")
             raise e
 
+        logger.info(f"📊 [步骤 9/11] 第4阶段：调用AI模型进行分析")
         logger.debug(f"📊 [DEBUG] 调用LLM链...")
 
         # 添加详细的股票代码追踪日志
@@ -263,6 +274,7 @@ def create_fundamentals_analyst(llm, toolkit):
                     logger.info(f"🔍 [股票代码追踪] 消息 {i} 中包含正确股票代码 002027")
 
         result = chain.invoke(state["messages"])
+        logger.info(f"📊 [步骤 9/11] 第4阶段完成：AI模型调用成功")
         logger.debug(f"📊 [DEBUG] LLM调用完成")
 
         # 检查LLM返回结果中的股票代码
@@ -295,6 +307,7 @@ def create_fundamentals_analyst(llm, toolkit):
 
         # 处理基本面分析报告
         if hasattr(result, 'tool_calls') and len(result.tool_calls) > 0:
+            logger.info(f"📊 [步骤 9/11] 第5阶段：执行数据获取工具")
             # 有工具调用，记录工具调用信息
             tool_calls_info = []
             for tc in result.tool_calls:
@@ -302,6 +315,7 @@ def create_fundamentals_analyst(llm, toolkit):
                 logger.debug(f"📊 [DEBUG] 工具调用 {len(tool_calls_info)}: {tc}")
             
             logger.info(f"📊 [基本面分析师] 工具调用: {tool_calls_info}")
+            logger.info(f"📊 [步骤 9/11] 第5阶段完成：数据获取成功")
             
             # 返回状态，让工具执行
             return {"messages": [result]}
@@ -419,16 +433,20 @@ def create_fundamentals_analyst(llm, toolkit):
                 if "002027" in report:
                     logger.info(f"🔍 [股票代码追踪] 最终报告中包含正确股票代码 002027")
 
+                logger.info(f"📊 [步骤 9/11] 第6阶段：生成基本面分析报告")
                 logger.info(f"📊 [基本面分析师] 强制工具调用完成，报告长度: {len(report)}")
+                logger.info(f"📊 [步骤 9/11] 第6阶段完成：基本面分析报告生成成功")
                 
             except Exception as e:
                 logger.error(f"❌ [DEBUG] 强制工具调用分析失败: {e}")
                 report = f"基本面分析失败：{str(e)}"
             
+            logger.info(f"📊 [步骤 9/11] ===== 基本面分析师工作完成 =====")
             return {"fundamentals_report": report}
 
         # 这里不应该到达，但作为备用
         logger.debug(f"📊 [DEBUG] 返回状态: fundamentals_report长度={len(result.content) if hasattr(result, 'content') else 0}")
+        logger.info(f"📊 [步骤 9/11] ===== 基本面分析师工作完成 =====")
         return {"messages": [result]}
 
     return fundamentals_analyst_node

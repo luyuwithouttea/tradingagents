@@ -177,14 +177,19 @@ class TradingAgentsLogger:
     
     def _setup_logging(self):
         """设置日志系统"""
+        # 获取logging配置部分
+        logging_config = self.config.get('logging', self.config)
+        
         # 创建日志目录
-        if self.config['handlers']['file']['enabled']:
-            log_dir = Path(self.config['handlers']['file']['directory'])
+        handlers_config = logging_config.get('handlers', {})
+        file_config = handlers_config.get('file', {})
+        if file_config.get('enabled', False):
+            log_dir = Path(file_config.get('directory', './logs'))
             log_dir.mkdir(parents=True, exist_ok=True)
         
         # 设置根日志级别
         root_logger = logging.getLogger()
-        root_logger.setLevel(getattr(logging, self.config['level']))
+        root_logger.setLevel(getattr(logging, logging_config.get('level', 'INFO')))
         
         # 清除现有处理器
         root_logger.handlers.clear()
@@ -192,9 +197,11 @@ class TradingAgentsLogger:
         # 添加处理器
         self._add_console_handler(root_logger)
         
-        if not self.config['docker']['enabled'] or not self.config['docker']['stdout_only']:
+        docker_config = logging_config.get('docker', {})
+        if not docker_config.get('enabled', False) or not docker_config.get('stdout_only', True):
             self._add_file_handler(root_logger)
-            if self.config['handlers']['structured']['enabled']:
+            structured_config = handlers_config.get('structured', {})
+            if structured_config.get('enabled', False):
                 self._add_structured_handler(root_logger)
         
         # 配置特定日志器
@@ -202,33 +209,55 @@ class TradingAgentsLogger:
     
     def _add_console_handler(self, logger: logging.Logger):
         """添加控制台处理器"""
-        if not self.config['handlers']['console']['enabled']:
+        logging_config = self.config.get('logging', self.config)
+        handlers_config = logging_config.get('handlers', {})
+        console_config = handlers_config.get('console', {})
+        
+        if not console_config.get('enabled', True):
             return
             
         console_handler = logging.StreamHandler(sys.stdout)
-        console_level = getattr(logging, self.config['handlers']['console']['level'])
+        console_level = getattr(logging, console_config.get('level', 'INFO'))
         console_handler.setLevel(console_level)
         
+        # 启用实时输出，立即刷新到终端
+        if console_config.get('real_time', False):
+            # 设置无缓冲输出
+            import functools
+            original_emit = console_handler.emit
+            def real_time_emit(record):
+                original_emit(record)
+                try:
+                    console_handler.stream.flush()
+                except (AttributeError, OSError):
+                    pass
+            console_handler.emit = real_time_emit
+        
         # 选择格式化器
-        if self.config['handlers']['console']['colored'] and sys.stdout.isatty():
-            formatter = ColoredFormatter(self.config['format']['console'])
+        format_config = logging_config.get('format', {})
+        if console_config.get('colored', True) and sys.stdout.isatty():
+            formatter = ColoredFormatter(format_config.get('console', '%(asctime)s | %(name)-20s | %(levelname)-8s | %(message)s'))
         else:
-            formatter = logging.Formatter(self.config['format']['console'])
+            formatter = logging.Formatter(format_config.get('console', '%(asctime)s | %(name)-20s | %(levelname)-8s | %(message)s'))
         
         console_handler.setFormatter(formatter)
         logger.addHandler(console_handler)
     
     def _add_file_handler(self, logger: logging.Logger):
         """添加文件处理器"""
-        if not self.config['handlers']['file']['enabled']:
+        logging_config = self.config.get('logging', self.config)
+        handlers_config = logging_config.get('handlers', {})
+        file_config = handlers_config.get('file', {})
+        
+        if not file_config.get('enabled', True):
             return
             
-        log_dir = Path(self.config['handlers']['file']['directory'])
+        log_dir = Path(file_config.get('directory', './logs'))
         log_file = log_dir / 'tradingagents.log'
         
         # 使用RotatingFileHandler进行日志轮转
-        max_size = self._parse_size(self.config['handlers']['file']['max_size'])
-        backup_count = self.config['handlers']['file']['backup_count']
+        max_size = self._parse_size(file_config.get('max_size', '10MB'))
+        backup_count = file_config.get('backup_count', 5)
         
         file_handler = logging.handlers.RotatingFileHandler(
             log_file,
@@ -237,16 +266,21 @@ class TradingAgentsLogger:
             encoding='utf-8'
         )
         
-        file_level = getattr(logging, self.config['handlers']['file']['level'])
+        file_level = getattr(logging, file_config.get('level', 'DEBUG'))
         file_handler.setLevel(file_level)
         
-        formatter = logging.Formatter(self.config['format']['file'])
+        format_config = logging_config.get('format', {})
+        formatter = logging.Formatter(format_config.get('file', '%(asctime)s | %(name)-20s | %(levelname)-8s | %(module)s:%(funcName)s:%(lineno)d | %(message)s'))
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
     
     def _add_structured_handler(self, logger: logging.Logger):
         """添加结构化日志处理器"""
-        log_dir = Path(self.config['handlers']['structured']['directory'])
+        logging_config = self.config.get('logging', self.config)
+        handlers_config = logging_config.get('handlers', {})
+        structured_config = handlers_config.get('structured', {})
+        
+        log_dir = Path(structured_config.get('directory', './logs'))
         log_file = log_dir / 'tradingagents_structured.log'
         
         structured_handler = logging.handlers.RotatingFileHandler(
@@ -256,7 +290,7 @@ class TradingAgentsLogger:
             encoding='utf-8'
         )
         
-        structured_level = getattr(logging, self.config['handlers']['structured']['level'])
+        structured_level = getattr(logging, structured_config.get('level', 'INFO'))
         structured_handler.setLevel(structured_level)
         
         formatter = StructuredFormatter()
@@ -265,7 +299,10 @@ class TradingAgentsLogger:
     
     def _configure_specific_loggers(self):
         """配置特定的日志器"""
-        for logger_name, logger_config in self.config['loggers'].items():
+        logging_config = self.config.get('logging', self.config)
+        loggers_config = logging_config.get('loggers', {})
+        
+        for logger_name, logger_config in loggers_config.items():
             logger = logging.getLogger(logger_name)
             level = getattr(logging, logger_config['level'])
             logger.setLevel(level)

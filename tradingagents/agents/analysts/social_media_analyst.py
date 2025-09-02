@@ -11,14 +11,20 @@ logger = get_logger("analysts.social_media")
 def create_social_media_analyst(llm, toolkit):
     @log_analyst_module("social_media")
     def social_media_analyst_node(state):
+        logger.info(f"💭 [步骤 8/11] ===== 社交媒体分析师开始工作 =====")
         current_date = state["trade_date"]
         ticker = state["company_of_interest"]
         company_name = state["company_of_interest"]
+        
+        logger.info(f"💭 [步骤 8/11] 正在分析股票: {ticker}，分析日期: {current_date}")
+        logger.info(f"💭 [步骤 8/11] 第1阶段：选择社交媒体数据源")
 
         if toolkit.config["online_tools"]:
+            logger.info(f"💭 [步骤 8/11] 第1阶段：使用在线社交媒体数据源")
             tools = [toolkit.get_stock_news_openai]
         else:
             # 优先使用中国社交媒体数据，如果不可用则回退到Reddit
+            logger.info(f"💭 [步骤 8/11] 第1阶段：使用离线社交媒体数据源")
             tools = [
                 toolkit.get_chinese_social_sentiment,
                 toolkit.get_reddit_stock_info,
@@ -98,15 +104,24 @@ def create_social_media_analyst(llm, toolkit):
         prompt = prompt.partial(current_date=current_date)
         prompt = prompt.partial(ticker=ticker)
 
+        logger.info(f"💭 [步骤 8/11] 第2阶段：调用AI模型进行情绪分析")
         chain = prompt | llm.bind_tools(tools)
 
         result = chain.invoke(state["messages"])
+        logger.info(f"💭 [步骤 8/11] 第2阶段完成：AI模型调用成功")
 
         report = ""
 
         if len(result.tool_calls) == 0:
+            logger.info(f"💭 [步骤 8/11] 第3阶段：生成情绪分析报告（直接回复）")
             report = result.content
+            logger.info(f"💭 [步骤 8/11] 第3阶段完成：情绪分析报告生成成功")
+        else:
+            logger.info(f"💭 [步骤 8/11] 第3阶段：执行社交媒体数据获取工具")
+            logger.info(f"💭 [社交媒体分析师] 工具调用: {[call.get('name', 'unknown') for call in result.tool_calls]}")
+            logger.info(f"💭 [步骤 8/11] 第3阶段完成：社交媒体数据获取成功")
 
+        logger.info(f"💭 [步骤 8/11] ===== 社交媒体分析师工作完成 =====")
         return {
             "messages": [result],
             "sentiment_report": report,

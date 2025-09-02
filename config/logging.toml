@@ -19,6 +19,7 @@ structured = "json"
 enabled = true
 colored = true  # 是否启用彩色输出
 level = "INFO"
+real_time = true  # 实时输出到终端
 
 # 文件处理器
 [logging.handlers.file]

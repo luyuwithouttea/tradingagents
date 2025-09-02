@@ -13,8 +13,21 @@ import time
 from dotenv import load_dotenv
 
 # 导入日志模块
-from tradingagents.utils.logging_manager import get_logger
+from tradingagents.utils.logging_manager import get_logger, setup_logging
+
+# 初始化实时日志配置
+if os.getenv('PYTHONUNBUFFERED') == '1':
+    # 实时日志模式：重新配置日志管理器以启用实时输出
+    import toml
+    config_path = Path(__file__).parent.parent / 'config' / 'logging.toml'
+    if config_path.exists():
+        config = toml.load(config_path)
+        setup_logging(config)
+        print("[INFO] 实时日志模式已启用")
+        sys.stdout.flush()
+
 logger = get_logger('web')
+logger.info("Web应用启动中...")
 
 # 添加项目根目录到Python路径
 project_root = Path(__file__).parent.parent

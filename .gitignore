@@ -107,3 +107,10 @@ test_*_function.py
 test_export_simple.py
 test_wkhtmltopdf.py
 COMMIT_SUMMARY.md
+
+# Secrets and local knowledge_base artifacts
+.env
+knowledge_base/.env
+knowledge_base/input/
+knowledge_base/output/
+knowledge_base/logs/

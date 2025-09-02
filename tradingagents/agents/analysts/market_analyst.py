@@ -113,9 +113,12 @@ def create_market_analyst_react(llm, toolkit):
                             logger.debug(f"📈 [DEBUG] ChinaStockDataTool调用，股票代码: {ticker}")
                             # 使用优化的缓存数据获取
                             from tradingagents.dataflows.optimized_china_data import get_china_stock_data_cached
+                            # 动态计算开始日期（往前推6个月）
+                            from datetime import datetime, timedelta
+                            start_date = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
                             return get_china_stock_data_cached(
                                 symbol=ticker,
-                                start_date='2025-05-28',
+                                start_date=start_date,
                                 end_date=current_date,
                                 force_refresh=False
                             )
@@ -123,9 +126,12 @@ def create_market_analyst_react(llm, toolkit):
                             logger.error(f"❌ 优化A股数据获取失败: {e}")
                             # 备用方案：使用原始API
                             try:
+                                # 动态计算开始日期（往前推6个月）
+                                from datetime import datetime, timedelta
+                                start_date = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
                                 return toolkit.get_china_stock_data.invoke({
                                     'stock_code': ticker,
-                                    'start_date': '2025-05-28',
+                                    'start_date': start_date,
                                     'end_date': current_date
                                 })
                             except Exception as e2:
@@ -167,9 +173,12 @@ def create_market_analyst_react(llm, toolkit):
                             logger.debug(f"📈 [DEBUG] USStockDataTool调用，股票代码: {ticker}")
                             # 使用优化的缓存数据获取
                             from tradingagents.dataflows.optimized_us_data import get_us_stock_data_cached
+                            # 动态计算开始日期（往前推6个月）
+                            from datetime import datetime, timedelta
+                            start_date = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
                             return get_us_stock_data_cached(
                                 symbol=ticker,
-                                start_date='2025-05-28',
+                                start_date=start_date,
                                 end_date=current_date,
                                 force_refresh=False
                             )
@@ -177,9 +186,12 @@ def create_market_analyst_react(llm, toolkit):
                             logger.error(f"❌ 优化美股数据获取失败: {e}")
                             # 备用方案：使用原始API
                             try:
+                                # 动态计算开始日期（往前推6个月）
+                                from datetime import datetime, timedelta
+                                start_date = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
                                 return toolkit.get_YFin_data_online.invoke({
                                     'symbol': ticker,
-                                    'start_date': '2025-05-28',
+                                    'start_date': start_date,
                                     'end_date': current_date
                                 })
                             except Exception as e2:
@@ -192,9 +204,12 @@ def create_market_analyst_react(llm, toolkit):
                     def _run(self, query: str = "") -> str:
                         try:
                             logger.debug(f"📈 [DEBUG] FinnhubNewsTool调用，股票代码: {ticker}")
+                            # 动态计算开始日期（往前推6个月）
+                            from datetime import datetime, timedelta
+                            start_date = (datetime.strptime(current_date, "%Y-%m-%d") - timedelta(days=180)).strftime("%Y-%m-%d")
                             return toolkit.get_finnhub_news.invoke({
                                 'ticker': ticker,
-                                'start_date': '2025-05-28',
+                                'start_date': start_date,
                                 'end_date': current_date
                             })
                         except Exception as e:
@@ -263,28 +278,36 @@ def create_market_analyst_react(llm, toolkit):
 def create_market_analyst(llm, toolkit):
 
     def market_analyst_node(state):
+        logger.info(f"📈 [步骤 6/11] ===== 市场技术分析师开始工作 =====")
         logger.debug(f"📈 [DEBUG] ===== 市场分析师节点开始 =====")
 
         current_date = state["trade_date"]
         ticker = state["company_of_interest"]
 
+        logger.info(f"📈 [步骤 6/11] 正在分析股票: {ticker}，分析日期: {current_date}")
         logger.debug(f"📈 [DEBUG] 输入参数: ticker={ticker}, date={current_date}")
         logger.debug(f"📈 [DEBUG] 当前状态中的消息数量: {len(state.get('messages', []))}")
         logger.debug(f"📈 [DEBUG] 现有市场报告: {state.get('market_report', 'None')}")
 
         # 根据股票代码格式选择数据源
+        logger.info(f"📈 [步骤 6/11] 第1阶段：识别股票市场类型")
         from tradingagents.utils.stock_utils import StockUtils
 
         market_info = StockUtils.get_market_info(ticker)
+        logger.info(f"📈 [步骤 6/11] 第1阶段完成：识别为{market_info['market_name']}股票")
 
         logger.debug(f"📈 [DEBUG] 股票类型检查: {ticker} -> {market_info['market_name']} ({market_info['currency_name']})")
 
         # 获取公司名称
+        logger.info(f"📈 [步骤 6/11] 第2阶段：获取公司名称")
         company_name = _get_company_name(ticker, market_info)
+        logger.info(f"📈 [步骤 6/11] 第2阶段完成：{ticker} -> {company_name}")
         logger.debug(f"📈 [DEBUG] 公司名称: {ticker} -> {company_name}")
 
+        logger.info(f"📈 [步骤 6/11] 第3阶段：选择分析工具")
         if toolkit.config["online_tools"]:
             # 使用统一的市场数据工具，工具内部会自动识别股票类型
+            logger.info(f"📈 [步骤 6/11] 第3阶段：使用统一市场数据工具")
             logger.info(f"📊 [市场分析师] 使用统一市场数据工具，自动识别股票类型")
             tools = [toolkit.get_stock_market_data_unified]
             # 安全地获取工具名称用于调试
@@ -377,15 +400,20 @@ def create_market_analyst(llm, toolkit):
 
         chain = prompt | llm.bind_tools(tools)
 
+        logger.info(f"📈 [步骤 6/11] 第4阶段：调用AI模型进行分析")
         result = chain.invoke(state["messages"])
+        logger.info(f"📈 [步骤 6/11] 第4阶段完成：AI模型调用成功")
 
         # 处理市场分析报告
         if len(result.tool_calls) == 0:
             # 没有工具调用，直接使用LLM的回复
+            logger.info(f"📈 [步骤 6/11] 第5阶段：生成技术分析报告（直接回复）")
             report = result.content
+            logger.info(f"📈 [步骤 6/11] 第5阶段完成：技术分析报告生成成功")
             logger.info(f"📊 [市场分析师] 直接回复，长度: {len(report)}")
         else:
             # 有工具调用，执行工具并生成完整分析报告
+            logger.info(f"📈 [步骤 6/11] 第5阶段：执行数据获取工具")
             logger.info(f"📊 [市场分析师] 工具调用: {[call.get('name', 'unknown') for call in result.tool_calls]}")
 
             try:
@@ -455,9 +483,11 @@ def create_market_analyst(llm, toolkit):
                 messages = state["messages"] + [result] + tool_messages + [HumanMessage(content=analysis_prompt)]
 
                 # 生成最终分析报告
+                logger.info(f"📈 [步骤 6/11] 第6阶段：基于数据生成技术分析报告")
                 final_result = llm.invoke(messages)
                 report = final_result.content
 
+                logger.info(f"📈 [步骤 6/11] 第6阶段完成：技术分析报告生成成功")
                 logger.info(f"📊 [市场分析师] 生成完整分析报告，长度: {len(report)}")
 
                 # 返回包含工具调用和最终分析的完整消息序列
@@ -478,6 +508,7 @@ def create_market_analyst(llm, toolkit):
                     "market_report": report,
                 }
 
+        logger.info(f"📈 [步骤 6/11] ===== 市场技术分析师工作完成 =====")
         return {
             "messages": [result],
             "market_report": report,

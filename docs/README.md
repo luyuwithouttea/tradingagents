@@ -18,8 +18,12 @@
 - [安装指南](./overview/installation.md) - 详细的安装说明
 
 ### 🏗️ 架构文档
-- [系统架构](./architecture/system-architecture.md) - 整体系统架构设计 (v0.1.7更新) ✨
-- [容器化架构](./architecture/containerization-architecture.md) - Docker容器化架构设计 (v0.1.7新增) ✨
+- [项目架构总览](./architecture/PROJECT_ARCHITECTURE.md) - 项目整体架构和技术栈 (新增) ✨
+- [智能体系统设计](./architecture/AGENTS_SYSTEM.md) - 分层多智能体协作架构 (新增) ✨
+- [数据流系统设计](./architecture/DATA_FLOW_SYSTEM.md) - 统一数据接口和缓存系统 (新增) ✨
+- [用户界面设计](./architecture/USER_INTERFACE.md) - Web界面和CLI工具设计 (新增) ✨
+- [系统架构](./architecture/system-architecture.md) - 整体系统架构设计 (v0.1.7更新)
+- [容器化架构](./architecture/containerization-architecture.md) - Docker容器化架构设计 (v0.1.7新增)
 - [数据库架构](./architecture/database-architecture.md) - MongoDB+Redis数据库架构
 - [智能体架构](./architecture/agent-architecture.md) - 智能体设计模式
 - [数据流架构](./architecture/data-flow-architecture.md) - 数据处理流程
@@ -55,6 +59,9 @@
 - [Web界面配置](../web/README.md) - Web管理界面使用指南
 
 ### 🔧 开发指南
+- [开发者指南](./development/DEVELOPER_GUIDE.md) - 完整开发指南和最佳实践 (新增) ✨
+- [API参考文档](./development/API_REFERENCE.md) - 详细API接口文档 (新增) ✨
+- [部署指南](./development/DEPLOYMENT_GUIDE.md) - 全面部署方案和配置 (新增) ✨
 - [开发环境搭建](./development/dev-setup.md) - 开发环境配置
 - [代码结构](./development/code-structure.md) - 代码组织结构
 - [扩展开发](./development/extending.md) - 如何扩展框架
